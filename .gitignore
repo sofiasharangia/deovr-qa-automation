@@ -1,0 +1,7 @@
+node_modules/
+.wdio/session/
+.env
+/test/testdata/users.ts
+.DS_Store
+.agents/
+AGENTS.md
