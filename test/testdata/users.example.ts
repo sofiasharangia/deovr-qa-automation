@@ -1,4 +1,4 @@
 export const testUser = {
-  username: "sofosh",
-  password: "sofotest1",
+  username: "your_username",
+  password: "your_password",
 };
