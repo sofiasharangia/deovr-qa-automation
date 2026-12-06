@@ -28,18 +28,18 @@ describe("Watch Later functionality", () => {
     }
 
     await actions.waitElementAndClick(HomePage.myPlaylists);
-    await actions.waitElementAndClick(WatchLaterPage.watchLaterLink);
+    await actions.waitElementAndClick(WatchLaterPage.watchLaterPlaylist);
 
     await expect(browser).toHaveUrl(urls.watchLater);
 
     await expect(WatchLaterPage.watchLaterVideoTitles)
         .toBeElementsArrayOfSize(1);
 
-    const playlistVideoTitle = await actions.waitElementAndGetText(
+    const firstWatchLaterVideoTitle = await actions.waitElementAndGetText(
         WatchLaterPage.watchLaterVideoTitles[0]
     );
 
-    expect(playlistVideoTitle).toEqual(videoTitle);
+    expect(firstWatchLaterVideoTitle).toEqual(videoTitle);
 });
 
   it("should preserve the added video after refreshing the page", async () => {
@@ -57,6 +57,6 @@ describe("Watch Later functionality", () => {
 
     await WatchLaterPage.clearWatchLater();
 
-    expect(await WatchLaterPage.watchLaterVideoTitles.length).toEqual(0);
+    await expect(WatchLaterPage.watchLaterVideoTitles).toBeElementsArrayOfSize(0);
   });
 });

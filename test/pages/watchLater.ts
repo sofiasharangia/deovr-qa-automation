@@ -2,7 +2,7 @@ import { $, $$, browser } from "@wdio/globals";
 import * as actions from "../helpers/elementActions";
 
 export class WatchLaterPage {
-  public get watchLaterLink() {
+  public get watchLaterPlaylist() {
     return $('a[title="Watch later"][href="/playlists/watch-later"]');
   }
 
