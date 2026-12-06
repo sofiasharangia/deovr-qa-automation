@@ -2,75 +2,60 @@ import { expect, browser } from "@wdio/globals";
 import { signInAsTestUser } from "../helpers/auth";
 import { urls } from "../testdata/urls";
 import HomePage from "../pages/home";
-import PlaylistPage from "../pages/playlist";
+import WatchLaterPage from "../pages/watchLater.ts";
+import * as actions from "../helpers/elementActions";
 
-// Test scenarios are sequential and share the same browser session.
-// The Watch Later playlist must be empty before execution.
 describe("Watch Later functionality", () => {
-    let videoTitle: string;
+  let videoTitle: string;
 
-    before(async () => {
-        await signInAsTestUser();
-        await HomePage.open();
-    });
+  before(async () => {
+    await signInAsTestUser();
+    await HomePage.open();
+  });
 
-    it("should add a video to Watch Later", async () => {
-        await HomePage.firstVideo.waitForDisplayed();
+  it("should add a video to Watch Later", async () => {
+    videoTitle = await actions.waitElementAndGetText(HomePage.firstVideoTitle);
 
-        // Store the original video title for further verification.
-        videoTitle = await HomePage.firstVideoTitle.getText();
+    await actions.waitElementAndHover(HomePage.firstVideo);
+    await actions.waitElementAndClick(HomePage.watchLaterButton);
 
-        // Hover over the video card to reveal the Watch Later button.
-        await HomePage.firstVideo.moveTo();
-        await HomePage.watchLaterButton.waitForDisplayed();
-        await HomePage.watchLaterButton.click();
+    await expect(HomePage.notification).toBeDisplayed();
+  });
 
-        await expect(HomePage.notification).toBeDisplayed();
-    });
+  it("should display the added video in Watch Later", async () => {
+    if (!(await HomePage.myPlaylists.isDisplayed())) {
+      await actions.waitElementAndClick(HomePage.menuButton);
+    }
 
-    it("should display the added video in Watch Later", async () => {
-        // Expand the navigation menu if My Playlists is not visible.
-        if (!(await HomePage.myPlaylists.isDisplayed())) {
-            await HomePage.menuButton.click();
-        }
+    await actions.waitElementAndClick(HomePage.myPlaylists);
+    await actions.waitElementAndClick(WatchLaterPage.watchLaterLink);
 
-        await HomePage.myPlaylists.waitForDisplayed();
-        await HomePage.myPlaylists.click();
+    await expect(browser).toHaveUrl(urls.watchLater);
 
-        await PlaylistPage.watchLaterPlaylist.waitForDisplayed();
-        await PlaylistPage.watchLaterPlaylist.click();
+    const playlistVideoTitle = await actions.waitElementAndGetText(
+      WatchLaterPage.watchLaterVideoTitles[0],
+    );
 
-        await expect(browser).toHaveUrl(urls.watchLater);
+    expect(playlistVideoTitle).toEqual(videoTitle);
+    expect(await WatchLaterPage.watchLaterVideoTitles.length).toEqual(1);
+  });
 
-        await PlaylistPage.videoTitles[0].waitForDisplayed();
+  it("should preserve the added video after refreshing the page", async () => {
+    await browser.refresh();
 
-        const playlistVideoTitle =
-            await PlaylistPage.videoTitles[0].getText();
+    const refreshedVideoTitle = await actions.waitElementAndGetText(
+      WatchLaterPage.watchLaterVideoTitles[0],
+    );
 
-        // Verify that the correct video was added only once.
-        expect(playlistVideoTitle).toEqual(videoTitle);
-        expect(await PlaylistPage.videoTitles.length).toEqual(1);
-    });
+    expect(refreshedVideoTitle).toEqual(videoTitle);
+    expect(await WatchLaterPage.watchLaterVideoTitles.length).toEqual(1);
+  });
 
-    it("should preserve the added video after refreshing the page", async () => {
-        await browser.refresh();
+  it("should clear the Watch Later playlist", async () => {
+    await expect(browser).toHaveUrl(urls.watchLater);
 
-        await PlaylistPage.videoTitles[0].waitForDisplayed();
+    await WatchLaterPage.clearWatchLater();
 
-        const refreshedVideoTitle =
-            await PlaylistPage.videoTitles[0].getText();
-
-        // Verify that playlist content persists after a page refresh.
-        expect(refreshedVideoTitle).toEqual(videoTitle);
-        expect(await PlaylistPage.videoTitles.length).toEqual(1);
-    });
-
-    it("should clear the Watch Later playlist", async () => {
-        await expect(browser).toHaveUrl(urls.watchLater);
-
-        // Clean up test data and restore the initial playlist state.
-        await PlaylistPage.clearWatchLater();
-
-        expect(await PlaylistPage.videoTitles.length).toEqual(0);
-    });
+    expect(await WatchLaterPage.watchLaterVideoTitles.length).toEqual(0);
+  });
 });
